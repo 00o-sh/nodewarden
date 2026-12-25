@@ -76,6 +76,8 @@ describe('i18n', () => {
       ['fr-FR', 'fr'],
       ['it-IT', 'it'],
       ['sv-SE', 'sv'],
+      ['ja-JP', 'ja'],
+      ['ar-SA', 'ar'],
     ] as const)('detects %s as %s', async (tag, expected) => {
       setNavigatorLanguages([tag]);
       const mod = await freshModule();
@@ -83,13 +85,13 @@ describe('i18n', () => {
     });
 
     it('falls back to en for an unsupported language', async () => {
-      setNavigatorLanguages(['ja-JP']);
+      setNavigatorLanguages(['ko-KR']);
       const mod = await freshModule();
       expect(mod.getLocale()).toBe('en');
     });
 
     it('falls back to en when storage access throws', async () => {
-      setNavigatorLanguages(['ja-JP']);
+      setNavigatorLanguages(['ko-KR']);
       vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
         throw new Error('blocked');
       });
@@ -211,6 +213,16 @@ describe('i18n', () => {
       expect(document.documentElement.lang).toBe('ru');
     });
 
+    it.each([['ja', 'ltr'], ['ar', 'rtl']] as const)('loads %s and sets the text direction to %s', async (code, dir) => {
+      const mod = await freshModule();
+      await mod.setLocale(code);
+      expect(mod.getLocale()).toBe(code);
+      expect(document.documentElement.lang).toBe(code);
+      expect(document.documentElement.dir).toBe(dir);
+      await mod.setLocale('en');
+      expect(document.documentElement.dir).toBe('ltr');
+    });
+
     it('loads a lazily-imported locale bundle (es) and translates with it', async () => {
       const mod = await freshModule();
       await mod.setLocale('es');
@@ -268,7 +280,7 @@ describe('i18n', () => {
     it('lists every supported locale value', async () => {
       const mod = await freshModule();
       const values = mod.AVAILABLE_LOCALES.map((l) => l.value);
-      expect(values).toEqual(['en', 'zh-CN', 'zh-TW', 'ru', 'es', 'fi', 'de', 'fr', 'it', 'sv']);
+      expect(values).toEqual(['en', 'zh-CN', 'zh-TW', 'ru', 'es', 'fi', 'de', 'fr', 'it', 'sv', 'ja', 'ar']);
     });
   });
 });

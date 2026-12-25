@@ -29,6 +29,7 @@ vi.mock('@/lib/api/vault', () => ({
   encryptFolderImportName: vi.fn(async (_session: unknown, name: string) => `enc(${name})`),
   getAttachmentDownloadInfo: vi.fn(),
   getCipherById: vi.fn(),
+  hasUnresolvedEncryptedFields: vi.fn(() => false),
   importCiphers: vi.fn(),
   permanentDeleteCipher: vi.fn(),
   updateCipher: vi.fn(),
@@ -164,16 +165,14 @@ beforeEach(() => {
 describe('useVaultSendActions extra coverage', () => {
   describe('updateVaultItem guards', () => {
     it('throws when the cipher still has unresolved encrypted data', async () => {
-      // looksLikeCipherString returns true so name(enc)/decName(enc) looks unresolved.
-      const support = await import('@/lib/app-support');
-      (support.looksLikeCipherString as unknown as ReturnType<typeof vi.fn>).mockReturnValue(true);
+      v.hasUnresolvedEncryptedFields.mockReturnValueOnce(true);
       const cipher = { id: 'c1', type: 1, name: '2.abc|def|mac', decName: '2.abc|def|mac' } as any;
-      const { result } = render();
+      const { result, options } = render();
       await expect(act(async () => {
         await result.current.updateVaultItem(cipher, DRAFT);
       })).rejects.toThrow('txt_decrypt_failed_2');
+      expect(options.onNotify).toHaveBeenCalledWith('error', 'txt_decrypt_failed_2');
       expect(v.updateCipher).not.toHaveBeenCalled();
-      (support.looksLikeCipherString as unknown as ReturnType<typeof vi.fn>).mockReturnValue(false);
     });
 
     it('uploads added files on update and re-fetches the final cipher', async () => {

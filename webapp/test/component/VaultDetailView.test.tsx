@@ -445,3 +445,15 @@ describe('<VaultDetailView> additional coverage', () => {
     expect(screen.getByRole('button', { name: 'Check breach' })).toBeDisabled();
   });
 });
+
+describe('<VaultDetailView> website that could not be decrypted', () => {
+  it('shows the failure text and offers no actions for it', () => {
+    const encrypted = `2.${btoa('0123456789abcdef')}|${btoa('ciphertext-bytes')}|${btoa('0123456789abcdef0123456789abcdef')}`;
+    setup(makeLoginCipher({
+      login: { decUsername: 'octocat', decPassword: 'x', uris: [{ uri: encrypted, decUri: '' }, { uri: '', decUri: '' }] },
+    } as Partial<Cipher>));
+    expect(screen.queryByText(encrypted)).not.toBeInTheDocument();
+    const row = screen.getByText('Website').closest('.kv-row') as HTMLElement;
+    expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+  });
+});

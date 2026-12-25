@@ -17,7 +17,10 @@ vi.mock('@/components/vault/VaultSidebar', () => ({
       <button type="button" onClick={() => props.onChangeFilter({ kind: 'folder', folderId: null })}>filter-no-folder</button>
       <button type="button" onClick={() => props.onChangeFilter({ kind: 'type', value: 'card' })}>filter-cards</button>
       <button type="button" onClick={() => props.onChangeFilter({ kind: 'duplicates' })}>filter-duplicates</button>
-      <button type="button" onClick={props.onOpenCreateFolder}>open-create-folder</button>
+      <button type="button" onClick={() => props.onOpenCreateFolder()}>open-create-folder</button>
+      <button type="button" onClick={() => props.onOpenCreateFolder({ id: 'f1', name: 'enc', decName: 'Work' })}>open-create-subfolder</button>
+      <button type="button" onClick={() => props.onOpenCreateFolder({ id: 'f2', name: 'PlainName' })}>open-create-subfolder-plain</button>
+      <button type="button" onClick={() => props.onOpenCreateFolder({ id: 'f3' })}>open-create-subfolder-id</button>
       <button type="button" onClick={() => props.onOpenDeleteFolder({ id: 'f1', name: 'Work', decName: 'Work' })}>open-delete-folder</button>
       <button type="button" onClick={() => props.onOpenRenameFolder({ id: 'f2', name: 'PlainName' })}>open-rename-plain</button>
       <button type="button" onClick={() => props.onOpenRenameFolder({ id: 'f3' })}>open-rename-empty</button>
@@ -475,6 +478,18 @@ describe('<VaultPage> extra coverage', () => {
     fireEvent.click(screen.getByTestId('confirm-create-folder'));
     await act(flush);
     expect(props.onCreateFolder).toHaveBeenCalledWith('Personal');
+  });
+
+  it.each([
+    ['open-create-subfolder', 'Work/'],
+    ['open-create-subfolder-plain', 'PlainName/'],
+    ['open-create-subfolder-id', 'f3/'],
+  ])('starts a subfolder with its parent path (%s)', async (button, expected) => {
+    const { props } = setup();
+    fireEvent.click(screen.getByText(button));
+    fireEvent.click(screen.getByTestId('confirm-create-folder'));
+    await act(flush);
+    expect(props.onCreateFolder).toHaveBeenCalledWith(expected);
   });
 
   it('deletes a folder and resets a folder filter back to all', async () => {

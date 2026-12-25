@@ -42,6 +42,7 @@ describe('unauthenticated contract', () => {
         'pm-4516-devices-add-last-activity-date',
         'unauth-ui-refresh',
         'web-push',
+        'windows-native-credential-sync',
       ].sort()
     );
   });
