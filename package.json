@@ -101,7 +101,7 @@
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.1",
-    "vite": "8.3.5",
+    "vite": "8.3.8",
     "vitest": "5.0.5",
     "wrangler": "4.156.0"
   },
@@ -126,14 +126,12 @@
     },
     "esbuild": "0.28.2",
     "ws": "8.23.0",
-    "brace-expansion": "5.0.13",
+    "brace-expansion": "5.1.6",
     "fast-uri": "4.2.3",
     "nanoid": "6.0.2",
     "sharp": "0.35.5",
     "zod": "4.6.7",
-    "minimatch": "11.0.9",
-    "css-select@5.2.2": {
-      "css-what": "8.1.0"
-    }
+    "minimatch": "11.0.26",
+    "node-html-parser": "9.0.23"
   }
 }
