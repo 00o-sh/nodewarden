@@ -2,6 +2,7 @@ import { env } from 'cloudflare:test';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { handleSetUserKeyId } from '../../src/handlers/accounts';
 import { StorageService } from '../../src/services/storage';
+import { setUserKeyId } from '../../src/services/storage-user-repo';
 import { Session, api, authenticate, baseHeaders, sync, url } from './helpers';
 
 // Bitwarden clients (bw CLI >= 2026.9) record the id of the user key once after
@@ -97,5 +98,10 @@ describe('user key id', () => {
     const snapshot = await new StorageService(db).getUserById(userId);
     vi.spyOn(StorageService.prototype, 'getUserById').mockResolvedValueOnce({ ...snapshot!, id: crypto.randomUUID() });
     expect((await call(JSON.stringify({ userKeyId: KEY_ID }), crypto.randomUUID())).status).toBe(404);
+  });
+
+  it('treats a database result without a change count as not recorded', async () => {
+    const statement = { bind: () => statement, run: async () => ({ meta: {} }) };
+    expect(await setUserKeyId({ prepare: () => statement } as unknown as D1Database, userId, KEY_ID)).toBe(false);
   });
 });
