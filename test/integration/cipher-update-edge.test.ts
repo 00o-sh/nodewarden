@@ -37,6 +37,18 @@ describe('handleUpdateCipher edge branches', () => {
     expect(res.status).toBe(400);
   });
 
+  it('compares a whole-second client revision by the second', async () => {
+    const cipher = await createCipher(token);
+    const body = { type: 1, name: enc('item'), login: { username: enc('u'), password: enc('p'), uris: [] } };
+    const second = Math.floor(Date.parse(cipher.revisionDate) / 1000) * 1000;
+    const wholeSeconds = (ms: number) => new Date(ms).toISOString().replace('.000Z', 'Z');
+
+    // The Bitwarden SDK drops the fraction, so the second before is stale and
+    // the same second is not, although it is earlier than the stored copy.
+    expect((await api('PUT', `/api/ciphers/${cipher.id}`, token, { ...body, lastKnownRevisionDate: wholeSeconds(second - 1000) })).status).toBe(400);
+    expect((await api('PUT', `/api/ciphers/${cipher.id}`, token, { ...body, lastKnownRevisionDate: wholeSeconds(second) })).status).toBe(200);
+  });
+
   it('rejects an unsupported cipher key and a non-encrypted name', async () => {
     const cipher = await createCipher(token);
     expect((await api('PUT', `/api/ciphers/${cipher.id}`, token, { type: 1, name: enc('item'), key: 'not-an-enc-key' })).status).toBe(400);
