@@ -284,3 +284,25 @@ describe('decryptSingleCipher - undecryptable fields', () => {
     expect(result.decName).toBe('just plain text');
   });
 });
+
+describe('decryptSingleCipher - records with missing values', () => {
+  it('uses empty strings for absent uri, card, identity and custom field values', async () => {
+    const cipher = {
+      id: '1',
+      type: 1,
+      login: { uris: [{ uri: null }] },
+      card: {},
+      identity: {},
+      fields: [{ type: 0 }],
+    } as unknown as Cipher;
+    const result = await decryptSingleCipher(cipher, userEnc, userMac);
+    expect(result.login?.uris?.[0].decUri).toBe('');
+    expect(result.card?.decCardholderName).toBe('');
+    expect(result.identity?.decFirstName).toBe('');
+    expect(result.identity?.decLastName).toBe('');
+    expect(result.identity?.decEmail).toBe('');
+    expect(result.fields?.[0].decName).toBe('');
+    expect(result.fields?.[0].decValue).toBe('');
+    expect(result.unresolved).toBe(false);
+  });
+});

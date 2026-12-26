@@ -655,7 +655,7 @@ describe('<SettingsPage>', () => {
       onDisableTwoFactorPasskeys,
     });
     openProviderManage('Passkeys');
-    const dialog = (await screen.findByText('Manage passkeys used only for two-step login.'))
+    const dialog = (await screen.findByText('To sign in directly, add an account passkey. Use a two-step verification passkey after entering your master password.'))
       .closest('[role="dialog"]') as HTMLElement;
 
     // Existing keys are listed.
@@ -683,14 +683,14 @@ describe('<SettingsPage>', () => {
     const onGetTwoFactorPasskeySettings = vi.fn(async () => passkeySettings({ enabled: false, keys: [] }));
     buildProps({ onGetTwoFactorPasskeySettings });
     openProviderManage('Passkeys');
-    const dialog = (await screen.findByText('Manage passkeys used only for two-step login.'))
+    const dialog = (await screen.findByText('To sign in directly, add an account passkey. Use a two-step verification passkey after entering your master password.'))
       .closest('[role="dialog"]') as HTMLElement;
     expect(within(dialog).getByText('No two-step passkeys')).toBeInTheDocument();
     // No disable button when passkeys are disabled.
     expect(within(dialog).queryByRole('button', { name: 'Disable all keys' })).not.toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     await waitFor(() =>
-      expect(screen.queryByText('Manage passkeys used only for two-step login.')).not.toBeInTheDocument(),
+      expect(screen.queryByText('To sign in directly, add an account passkey. Use a two-step verification passkey after entering your master password.')).not.toBeInTheDocument(),
     );
   });
 
@@ -701,7 +701,7 @@ describe('<SettingsPage>', () => {
     });
     const { onNotify } = buildProps({ onGetTwoFactorPasskeySettings, onCreateTwoFactorPasskey });
     openProviderManage('Passkeys');
-    const dialog = (await screen.findByText('Manage passkeys used only for two-step login.'))
+    const dialog = (await screen.findByText('To sign in directly, add an account passkey. Use a two-step verification passkey after entering your master password.'))
       .closest('[role="dialog"]') as HTMLElement;
     fireEvent.click(within(dialog).getByRole('button', { name: 'Register' }));
     await waitFor(() => expect(onNotify).toHaveBeenCalledWith('error', 'register failed'));
@@ -932,7 +932,7 @@ describe('<SettingsPage>', () => {
     const onCreateTwoFactorPasskey = vi.fn(() => Promise.reject('x'));
     const { onNotify } = buildProps({ onGetTwoFactorPasskeySettings, onCreateTwoFactorPasskey });
     openProviderManage('Passkeys');
-    const dialog = (await screen.findByText('Manage passkeys used only for two-step login.')).closest('[role="dialog"]') as HTMLElement;
+    const dialog = (await screen.findByText('To sign in directly, add an account passkey. Use a two-step verification passkey after entering your master password.')).closest('[role="dialog"]') as HTMLElement;
     fireEvent.click(within(dialog).getByRole('button', { name: 'Register' }));
     await waitFor(() => expect(onNotify).toHaveBeenCalledWith('error', t('txt_passkey_setup_failed')));
   });
@@ -947,7 +947,7 @@ describe('<SettingsPage>', () => {
       }),
     });
     openProviderManage('Passkeys');
-    let dialog = (await screen.findByText('Manage passkeys used only for two-step login.')).closest('[role="dialog"]') as HTMLElement;
+    let dialog = (await screen.findByText('To sign in directly, add an account passkey. Use a two-step verification passkey after entering your master password.')).closest('[role="dialog"]') as HTMLElement;
     let row = within(dialog).getByText('Key A').closest('.account-passkey-row') as HTMLElement;
     fireEvent.click(within(row).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(errProps.onNotify).toHaveBeenCalledWith('error', 'del exploded'));
@@ -960,7 +960,7 @@ describe('<SettingsPage>', () => {
       onDeleteTwoFactorPasskey: vi.fn(() => Promise.reject('x')),
     });
     openProviderManage('Passkeys');
-    dialog = (await screen.findByText('Manage passkeys used only for two-step login.')).closest('[role="dialog"]') as HTMLElement;
+    dialog = (await screen.findByText('To sign in directly, add an account passkey. Use a two-step verification passkey after entering your master password.')).closest('[role="dialog"]') as HTMLElement;
     row = within(dialog).getByText('Key A').closest('.account-passkey-row') as HTMLElement;
     fireEvent.click(within(row).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(strProps.onNotify).toHaveBeenCalledWith('error', t('txt_delete_item_failed')));
@@ -973,7 +973,7 @@ describe('<SettingsPage>', () => {
       onDeleteTwoFactorPasskey,
     });
     openProviderManage('Passkeys');
-    const dialog = (await screen.findByText('Manage passkeys used only for two-step login.')).closest('[role="dialog"]') as HTMLElement;
+    const dialog = (await screen.findByText('To sign in directly, add an account passkey. Use a two-step verification passkey after entering your master password.')).closest('[role="dialog"]') as HTMLElement;
     const row = within(dialog).getByText('Only Key').closest('.account-passkey-row') as HTMLElement;
     // The delete button is disabled for a single key; clicking hits the guard.
     fireEvent.click(within(row).getByRole('button', { name: 'Delete' }));
@@ -991,7 +991,7 @@ describe('<SettingsPage>', () => {
       }),
     });
     openProviderManage('Passkeys');
-    let dialog = (await screen.findByText('Manage passkeys used only for two-step login.')).closest('[role="dialog"]') as HTMLElement;
+    let dialog = (await screen.findByText('To sign in directly, add an account passkey. Use a two-step verification passkey after entering your master password.')).closest('[role="dialog"]') as HTMLElement;
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disable all keys' }));
     await waitFor(() => expect(errProps.onNotify).toHaveBeenCalledWith('error', 'disable2fa exploded'));
 
@@ -1003,7 +1003,7 @@ describe('<SettingsPage>', () => {
       onDisableTwoFactorPasskeys: vi.fn(() => Promise.reject('x')),
     });
     openProviderManage('Passkeys');
-    dialog = (await screen.findByText('Manage passkeys used only for two-step login.')).closest('[role="dialog"]') as HTMLElement;
+    dialog = (await screen.findByText('To sign in directly, add an account passkey. Use a two-step verification passkey after entering your master password.')).closest('[role="dialog"]') as HTMLElement;
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disable all keys' }));
     await waitFor(() =>
       expect(strProps.onNotify).toHaveBeenCalledWith('error', t('txt_disable_passkey_two_step_failed')),

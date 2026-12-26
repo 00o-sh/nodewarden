@@ -1,5 +1,8 @@
-import { beforeAll, describe, expect, it } from 'vitest';
-import { ENC_STRING, Session, api, authenticate, createCipher, createFolder, enc, sync } from './helpers';
+import { env } from 'cloudflare:test';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { handleSync } from '../../src/handlers/sync';
+import { StorageService } from '../../src/services/storage';
+import { ENC_STRING, Session, api, authenticate, createCipher, baseHeaders, createFolder, enc, sync, url } from './helpers';
 
 // Sync query-option branches: excludeDomains / excludeSends.
 let session: Session;
@@ -41,5 +44,32 @@ describe('sync exclusions', () => {
   it('still serves ciphers regardless of exclusions', async () => {
     const vault = (await (await api('GET', '/api/sync?excludeDomains=1&excludeSends=1', token)).json()) as any;
     expect(vault.ciphers.length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('sync cache', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('keeps separate entries for the web vault and for accounts with a two-step passkey', async () => {
+    const userId = ((await (await api('GET', '/api/accounts/profile', token)).json()) as any).id;
+    const put = vi.spyOn(caches.default, 'put');
+    const run = async (headers: Record<string, string> = {}) => {
+      const res = await handleSync(new Request(url('/api/sync'), { headers: baseHeaders(headers) }), env as any, userId);
+      expect(res.status).toBe(200);
+      await res.text();
+    };
+
+    // A new revision date makes every entry below a cache miss.
+    await new StorageService((env as any).DB).updateRevisionDate(userId);
+    await run();
+    await run({ 'X-NodeWarden-Web': '1' });
+    vi.spyOn(StorageService.prototype, 'countAccountPasskeyCredentialsByUserId').mockResolvedValue(1);
+    await run();
+
+    const keys = put.mock.calls.map(([request]) => (request as Request).url);
+    expect(keys).toHaveLength(3);
+    expect(new Set(keys).size).toBe(3);
   });
 });

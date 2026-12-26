@@ -314,3 +314,67 @@ describe('<VaultSidebar>', () => {
     expect(sameRows).toHaveLength(2);
   });
 });
+
+describe('<VaultSidebar> nested folders', () => {
+  const nested: Folder[] = [
+    { id: 'p', name: 'Work', decName: 'Work' },
+    { id: 'c', name: 'Work/Clients', decName: 'Work/Clients' },
+    { id: 'g', name: 'Work/Clients/Acme', decName: 'Work/Clients/Acme' },
+    { id: 'o', name: 'Missing/Child', decName: 'Missing/Child' },
+  ];
+  const labels = (container: Element) =>
+    Array.from(container.querySelectorAll('.folder-row .tree-label')).map((node) => node.textContent);
+
+  it('nests only below an existing parent and keeps the other full names', () => {
+    const { container } = setup({ folders: nested });
+    expect(labels(container)).toEqual(['Missing/Child', 'Work', 'Clients', 'Acme']);
+  });
+
+  it('collapses and expands a parent', () => {
+    const { container } = setup({ folders: nested });
+    const toggle = screen.getByRole('button', { name: 'Collapse Work' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(toggle);
+    expect(labels(container)).toEqual(['Missing/Child', 'Work']);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Work' }));
+    expect(labels(container)).toEqual(['Missing/Child', 'Work', 'Clients', 'Acme']);
+  });
+
+  it('reveals a nested selection that was made elsewhere', () => {
+    const { container, rerender, props } = setup({ folders: nested });
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse Work/Clients' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse Work' }));
+    expect(labels(container)).toEqual(['Missing/Child', 'Work']);
+    rerender(<VaultSidebar {...props} sidebarFilter={{ kind: 'folder', folderId: 'g' }} />);
+    expect(labels(container)).toEqual(['Missing/Child', 'Work', 'Clients', 'Acme']);
+  });
+
+  it('expands a collapsed parent when a subfolder is created in it', () => {
+    const { container, onOpenCreateFolder } = setup({ folders: nested });
+    fireEvent.click(screen.getByRole('button', { name: 'Create subfolder Work' }));
+    expect(onOpenCreateFolder).toHaveBeenCalledWith(nested[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse Work' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create subfolder Work' }));
+    expect(onOpenCreateFolder).toHaveBeenCalledTimes(2);
+    expect(labels(container)).toContain('Acme');
+  });
+
+  it('falls back to the raw name, then the id, for a folder without a decrypted name', () => {
+    const { container } = setup({
+      folders: [{ id: 'raw-id', name: '' }, { id: 'x', name: 'Raw' }] as Folder[],
+    });
+    expect(labels(container)).toEqual(['raw-id', 'Raw']);
+    expect(screen.getByRole('button', { name: 'Create subfolder raw-id' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create subfolder Raw' })).toBeInTheDocument();
+  });
+
+  it('labels the toggle of a parent without a decrypted name by its raw name', () => {
+    setup({ folders: [{ id: 'a', name: 'Raw' }, { id: 'b', name: 'Raw/Sub' }] as Folder[] });
+    expect(screen.getByRole('button', { name: 'Collapse Raw' })).toBeInTheDocument();
+  });
+
+  it('labels the toggle of a parent without any name by its id', () => {
+    setup({ folders: [{ id: 'a', name: '' }, { id: 'b', name: 'a/Sub' }] as Folder[] });
+    expect(screen.getByRole('button', { name: 'Collapse a' })).toBeInTheDocument();
+  });
+});

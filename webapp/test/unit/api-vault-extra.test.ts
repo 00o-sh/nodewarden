@@ -126,7 +126,7 @@ describe('api/vault buildCipherPayload for a login (type 1)', () => {
         { type: 1, label: 'Hidden', value: 'shh' },
         { type: 'boolean', label: 'Flag', value: 'true' },
         { type: 'link', label: 'Linked', value: '2' },
-        { type: 99, label: '', value: 'dropped-no-label' },
+        { type: 99, label: '', value: '' },
       ] as any,
     });
 
@@ -166,11 +166,18 @@ describe('api/vault buildCipherPayload for a login (type 1)', () => {
     expect(() => new Date(fido.creationDate).toISOString()).not.toThrow();
     expect(Number.isFinite(new Date(fido.creationDate).getTime())).toBe(true);
 
-    // Custom fields: label-less entry dropped, types normalized to 1/2/3.
+    // Custom fields: empty label-less entry dropped, types normalized to 1/2/3.
     expect(body.fields).toHaveLength(3);
     expect(body.fields.map((f: any) => f.type)).toEqual([1, 2, 3]);
     expect(await decryptStr(body.fields[0].name, USER_ENC, USER_MAC)).toBe('Hidden');
     expect(await decryptStr(body.fields[0].value, USER_ENC, USER_MAC)).toBe('shh');
+  });
+
+  it('refuses to save a custom field that has data but no label', async () => {
+    const authedFetch = vi.fn(() => jsonResponse({ id: 'c1' }));
+    const draft = baseDraft({ customFields: [{ type: 0, label: ' ', value: 'data' }] as any });
+    await expect(createCipher(authedFetch as any, unlockedSession(), draft)).rejects.toThrow('Field label is required');
+    expect(authedFetch).not.toHaveBeenCalled();
   });
 
   it('builds password history and preserves the revision date when the password is unchanged', async () => {
@@ -395,6 +402,44 @@ describe('api/vault repairCipherKeyMismatches over login/card/identity/ssh items
     const { cipher } = await mismatchedCipher('c1', 1, 'login', 'username', 'decUsername', 'u');
     expect(await repairCipherKeyMismatches(authedFetch as any, locked, [cipher])).toBe(0);
     expect(authedFetch).not.toHaveBeenCalled();
+  });
+
+  it('leaves alone items that hold encrypted passkeys or unreadable fields', async () => {
+    const authedFetch = vi.fn(() => jsonResponse({ id: 'x' }));
+    const passkey = await mismatchedCipher('c1', 1, 'login', 'username', 'decUsername', 'u');
+    (passkey.cipher.login as any).fido2Credentials = [
+      null,
+      { credentialId: await encryptBw(new TextEncoder().encode('cred'), USER_ENC, USER_MAC) },
+    ];
+    const flagged = await mismatchedCipher('c2', 1, 'login', 'username', 'decUsername', 'u');
+    flagged.cipher.unresolved = true;
+    const nameless = await mismatchedCipher('c3', 1, 'login', 'username', 'decUsername', 'u');
+    nameless.cipher.name = await encryptBw(new TextEncoder().encode('n'), USER_ENC, USER_MAC);
+    delete nameless.cipher.decName;
+    const withoutName = await mismatchedCipher('c4', 1, 'login', 'username', 'decUsername', 'u');
+    withoutName.cipher.name = null as any;
+    withoutName.cipher.unresolved = false;
+    withoutName.cipher.login!.decUsername = undefined;
+    expect(await repairCipherKeyMismatches(authedFetch as any, unlockedSession(), [
+      passkey.cipher, flagged.cipher, nameless.cipher, withoutName.cipher,
+    ])).toBe(0);
+    expect(authedFetch).not.toHaveBeenCalled();
+  });
+
+  it('keeps labelled custom fields and skips an item with an unlabelled one that has data', async () => {
+    const authedFetch = vi.fn(() => jsonResponse({ id: 'x' }));
+    const labelled = await mismatchedCipher('c1', 1, 'login', 'username', 'decUsername', 'u');
+    labelled.cipher.fields = [{ name: 'Pin', decName: 'Pin', value: '1234', decValue: '1234' }] as any;
+    const unlabelled = await mismatchedCipher('c2', 1, 'login', 'username', 'decUsername', 'u');
+    unlabelled.cipher.fields = [{ type: 0, name: '', decName: '', value: 'secret', decValue: 'secret' }] as any;
+    expect(await repairCipherKeyMismatches(authedFetch as any, unlockedSession(), [
+      labelled.cipher, unlabelled.cipher,
+    ])).toBe(1);
+    expect(authedFetch).toHaveBeenCalledTimes(1);
+    expect(authedFetch.mock.calls[0][0]).toBe('/api/ciphers/c1');
+    const body = JSON.parse(authedFetch.mock.calls[0][1].body);
+    expect(await decryptStr(body.fields[0].name, labelled.itemEnc, labelled.itemMac)).toBe('Pin');
+    expect(await decryptStr(body.fields[0].value, labelled.itemEnc, labelled.itemMac)).toBe('1234');
   });
 
   it('skips ciphers without a per-item key', async () => {

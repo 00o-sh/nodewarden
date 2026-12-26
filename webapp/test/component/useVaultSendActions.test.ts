@@ -27,6 +27,7 @@ vi.mock('@/lib/api/vault', () => ({
   encryptFolderImportName: vi.fn(),
   getAttachmentDownloadInfo: vi.fn(),
   getCipherById: vi.fn(),
+  hasUnresolvedEncryptedFields: vi.fn(() => false),
   importCiphers: vi.fn(),
   permanentDeleteCipher: vi.fn(),
   updateCipher: vi.fn(),

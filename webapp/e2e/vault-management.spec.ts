@@ -60,7 +60,7 @@ test('create, rename, then delete a folder', async ({ page }) => {
   await expect(folderRow).toBeVisible({ timeout: 10_000 });
 
   // Rename via the folder row pencil button.
-  await folderRow.locator('.folder-edit-btn').click();
+  await folderRow.getByRole('button', { name: 'Edit', exact: true }).click();
   dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   const renameInput = dialog.locator('input');
