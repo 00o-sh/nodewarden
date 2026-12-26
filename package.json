@@ -119,7 +119,7 @@
   },
   "overrides": {
     "qs": "6.17.2",
-    "undici": "8.12.4",
+    "undici": "8.14.1",
     "@babel/core": "8.0.10",
     "@vitest/coverage-istanbul": {
       "@babel/core": "8.0.10"
