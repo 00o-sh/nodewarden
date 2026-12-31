@@ -134,6 +134,6 @@
     "minimatch": "11.0.26",
     "node-html-parser": "9.0.23",
     "des.js": "npm:@unabandoned/des.js@1.2.3",
-    "debug": "npm:@unabandoned/debug@^5.0.0"
+    "debug": "npm:@unabandoned/debug@5.0.0"
   }
 }
