@@ -109,7 +109,7 @@
     "@noble/hashes": "2.5.1",
     "@simplewebauthn/server": "14.2.1",
     "@tanstack/react-query": "5.108.10",
-    "@zip.js/zip.js": "2.28.2",
+    "@zip.js/zip.js": "2.29.0",
     "fflate": "0.8.4",
     "jsqr": "1.4.0",
     "lucide-preact": "1.94.0",
