@@ -131,7 +131,7 @@
     "nanoid": "6.0.2",
     "sharp": "0.35.6",
     "zod": "4.6.7",
-    "minimatch": "11.0.26",
+    "minimatch": "11.0.27",
     "node-html-parser": "9.0.23",
     "des.js": "npm:@unabandoned/des.js@1.2.3",
     "debug": "npm:@unabandoned/debug@5.0.0"
